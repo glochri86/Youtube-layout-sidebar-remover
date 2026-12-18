@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YouTube Classic Watch Fix</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="card">
+    <header class="header">
+      <div class="badge">YT</div>
+      <div>
+        <h1>Classic Watch Fix</h1>
+        <p class="subtitle">Restore the classic two-column layout</p>
+      </div>
+    </header>
+
+    <div class="row">
+      <div class="label-group">
+        <span class="label">Enable Classic Layout</span>
+        <span class="hint">Hides right rail &amp; restores columns</span>
+      </div>
+      <label class="switch">
+        <input type="checkbox" id="toggle-enabled" checked />
+        <span class="slider"></span>
+      </label>
+    </div>
+
+    <div class="row">
+      <div class="label-group">
+        <span class="label">Override Experiment Flags</span>
+        <span class="hint">Disables side-rail &amp; watch grid flags (reload)</span>
+      </div>
+      <label class="switch">
+        <input type="checkbox" id="toggle-flags" checked />
+        <span class="slider"></span>
+      </label>
+    </div>
+
+    <button id="reload-btn" type="button">Reload Active YouTube Tab</button>
+    <p id="status" class="status" aria-live="polite"></p>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,424 @@
+/*
+ * YouTube Classic Watch Fix
+ * Restores the classic two-column watch page layout:
+ *   Left column:  VIDEO -> DESCRIPTION (clickable/expandable) -> COMMENTS
+ *   Right column: PLAYLIST -> RELATED VIDEOS (single vertical list)
+ * Hides the far-right vertical icon rail (More videos / Description / Comments / Playlist).
+ */
+
+/* =========================================================
+ * 1. Hide far-right vertical side rail & remove its gutter
+ * ========================================================= */
+html[data-yt-classic-fix="on"] .ytSideRailViewModelHost,
+html[data-yt-classic-fix="on"] #fixed-side-menu,
+html[data-yt-classic-fix="on"] #side-rail,
+html[data-yt-classic-fix="on"] ytd-watch-flexy #side-rail,
+html[data-yt-classic-fix="on"] ytd-watch-grid #side-rail {
+  display: none !important;
+  visibility: hidden !important;
+  width: 0 !important;
+  min-width: 0 !important;
+  max-width: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  pointer-events: none !important;
+}
+
+html[data-yt-classic-fix="on"] ytd-watch-flexy,
+html[data-yt-classic-fix="on"] ytd-watch-grid {
+  --ytd-watch-flexy-fixed-side-menu-width: 0px !important;
+  --ytd-watch-flexy-side-menu-margin: 0px !important;
+  --ytd-watch-flexy-fixed-panels-width: 0px !important;
+  --ytd-watch-flexy-sidebar-width: 402px !important;
+  --ytd-watch-flexy-sidebar-min-width: 300px !important;
+}
+
+/* Remove spacer pseudo-element YouTube adds for the right-side rail */
+html[data-yt-classic-fix="on"] ytd-watch-flexy #columns::after,
+html[data-yt-classic-fix="on"] ytd-watch-grid #columns::after {
+  display: none !important;
+  width: 0 !important;
+  content: none !important;
+}
+
+/* =========================================================
+ * 2. Classic two-column watch container
+ * ========================================================= */
+html[data-yt-classic-fix="on"] ytd-watch-flexy:not([fullscreen]):not([hidden]) #columns,
+html[data-yt-classic-fix="on"] ytd-watch-grid:not([fullscreen]):not([hidden]) #columns {
+  display: flex !important;
+  flex-direction: row !important;
+  justify-content: center !important;
+  align-items: flex-start !important;
+  margin: 0 auto !important;
+  padding-right: var(--ytd-watch-flexy-page-horizontal-margin, 24px) !important;
+  box-sizing: border-box !important;
+  max-width: calc(
+    var(--ytd-watch-flexy-max-player-width, 1280px) +
+    var(--ytd-watch-flexy-sidebar-width, 402px) +
+    72px
+  ) !important;
+}
+
+/* =========================================================
+ * 3. Left column (#primary): VIDEO -> DESCRIPTION -> COMMENTS
+ * ========================================================= */
+html[data-yt-classic-fix="on"] ytd-watch-flexy:not([fullscreen]) #primary,
+html[data-yt-classic-fix="on"] ytd-watch-grid:not([fullscreen]) #primary {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  max-width: var(--ytd-watch-flexy-max-player-width, 1280px) !important;
+  padding-right: 24px !important;
+  box-sizing: border-box !important;
+  overflow-y: visible !important;
+  height: auto !important;
+  max-height: none !important;
+}
+
+html[data-yt-classic-fix="on"] ytd-watch-flexy:not([fullscreen]) #primary-inner,
+html[data-yt-classic-fix="on"] ytd-watch-grid:not([fullscreen]) #primary-inner {
+  display: flex !important;
+  flex-direction: column !important;
+  overflow-y: visible !important;
+  height: auto !important;
+  max-height: none !important;
+}
+
+html[data-yt-classic-fix="on"] ytd-watch-flexy:not([fullscreen]) #primary-inner > #player {
+  order: 1 !important;
+}
+
+html[data-yt-classic-fix="on"] ytd-watch-flexy:not([fullscreen]) #primary-inner > #below,
+html[data-yt-classic-fix="on"] ytd-watch-grid:not([fullscreen]) #primary-inner > #below {
+  order: 2 !important;
+  display: block !important;
+  visibility: visible !important;
+  position: static !important;
+  width: 100% !important;
+  overflow-y: visible !important;
+  height: auto !important;
+  max-height: none !important;
+}
+
+/* Always show the inline expandable description box below the video title/channel */
+html[data-yt-classic-fix="on"] ytd-watch-metadata #bottom-row,
+html[data-yt-classic-fix="on"] ytd-watch-metadata #description,
+html[data-yt-classic-fix="on"] ytd-watch-metadata #description-inline-expander {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+
+/* Fallback clickable rich description box (when native #description is empty/removed) */
+.ytcf-desc-box {
+  margin-top: 12px;
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #f1f1f1;
+  font-size: 14px;
+  line-height: 20px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.ytcf-desc-box:hover {
+  background: rgba(255, 255, 255, 0.13);
+}
+
+.ytcf-desc-rich {
+  white-space: pre-line;
+  word-break: break-word;
+  overflow: hidden;
+  max-height: 76px;
+}
+
+.ytcf-desc-box.is-expanded .ytcf-desc-rich {
+  max-height: none;
+  overflow: visible;
+}
+
+.ytcf-desc-rich a {
+  color: #3ea6ff;
+  text-decoration: none;
+}
+
+.ytcf-desc-rich a:hover {
+  text-decoration: underline;
+}
+
+.ytcf-desc-rich img {
+  max-width: 100%;
+  height: auto;
+  vertical-align: middle;
+}
+
+.ytcf-desc-rich yt-formatted-string,
+.ytcf-desc-rich yt-attributed-string {
+  white-space: pre-line;
+  display: inline;
+}
+
+/* Strip duplicate inner card background/padding from YouTube's cloned description body */
+.ytcf-desc-rich > *,
+.ytcf-desc-rich ytd-expandable-video-description-body-renderer,
+.ytcf-desc-rich ytd-expandable-video-description-body-renderer #description-inline-expander,
+.ytcf-desc-rich #description-container,
+.ytcf-desc-rich #expanded,
+.ytcf-desc-rich #snippet {
+  background: transparent !important;
+  background-color: transparent !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  box-shadow: none !important;
+  border: 0 !important;
+}
+
+.ytcf-desc-rich ytd-video-description-header-renderer,
+.ytcf-desc-rich #factoids,
+.ytcf-desc-rich ytd-video-description-music-section-renderer,
+.ytcf-desc-rich ytd-video-description-infocards-section-renderer {
+  display: none !important;
+}
+
+.ytcf-desc-rich p,
+.ytcf-desc-rich div {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+.ytcf-desc-toggle {
+  margin-top: 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #f1f1f1;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+html[data-yt-classic-fix="on"] ytd-watch-flexy:not([fullscreen]) #primary-inner > #comments,
+html[data-yt-classic-fix="on"] ytd-watch-flexy:not([fullscreen]) #below #comments,
+html[data-yt-classic-fix="on"] ytd-watch-grid:not([fullscreen]) #comments {
+  order: 3 !important;
+  display: block !important;
+  visibility: visible !important;
+  position: static !important;
+  width: 100% !important;
+  max-height: none !important;
+  overflow: visible !important;
+}
+
+/* =========================================================
+ * 4. Right column (#secondary): PLAYLIST -> RELATED VIDEOS
+ * ========================================================= */
+html[data-yt-classic-fix="on"] ytd-watch-flexy:not([fullscreen]):not([is-single-column_]) #secondary,
+html[data-yt-classic-fix="on"] ytd-watch-grid:not([fullscreen]) #secondary {
+  display: block !important;
+  visibility: visible !important;
+  flex: 0 0 402px !important;
+  width: 402px !important;
+  min-width: 320px !important;
+  max-width: 426px !important;
+  padding-right: 0 !important;
+  margin-right: 0 !important;
+  position: static !important;
+  height: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
+  box-sizing: border-box !important;
+}
+
+html[data-yt-classic-fix="on"] ytd-watch-flexy:not([fullscreen]) #secondary-inner,
+html[data-yt-classic-fix="on"] ytd-watch-grid:not([fullscreen]) #secondary-inner {
+  display: flex !important;
+  flex-direction: column !important;
+  position: static !important;
+  height: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
+}
+
+/* Hide playlist container when there is no active playlist */
+html[data-yt-classic-fix="on"] ytd-watch-flexy #secondary-inner > ytd-playlist-panel-renderer.ytcf-no-playlist,
+html[data-yt-classic-fix="on"] ytd-watch-flexy #secondary-inner > #playlist.ytcf-no-playlist,
+html[data-yt-classic-fix="on"] ytd-watch-flexy #secondary-inner > ytd-playlist-panel-renderer[hidden],
+html[data-yt-classic-fix="on"] ytd-watch-flexy #secondary-inner > #playlist[hidden],
+html[data-yt-classic-fix="on"] ytd-watch-grid #secondary-inner > ytd-playlist-panel-renderer.ytcf-no-playlist,
+html[data-yt-classic-fix="on"] ytd-watch-grid #secondary-inner > ytd-playlist-panel-renderer[hidden] {
+  display: none !important;
+  height: 0 !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+}
+
+/* Playlist always at the top of the right sidebar, matching video player height & scrollable */
+html[data-yt-classic-fix="on"] ytd-watch-flexy #secondary-inner > ytd-playlist-panel-renderer.ytcf-has-playlist,
+html[data-yt-classic-fix="on"] ytd-watch-flexy #secondary-inner > #playlist.ytcf-has-playlist,
+html[data-yt-classic-fix="on"] ytd-watch-grid #secondary-inner > ytd-playlist-panel-renderer.ytcf-has-playlist {
+  order: 1 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  visibility: visible !important;
+  height: var(--ytcf-player-height, 540px) !important;
+  max-height: var(--ytcf-player-height, 540px) !important;
+  min-height: 240px !important;
+  overflow: hidden !important;
+  margin-bottom: 16px !important;
+}
+
+html[data-yt-classic-fix="on"] ytd-watch-flexy #secondary-inner ytd-playlist-panel-renderer > #container,
+html[data-yt-classic-fix="on"] ytd-watch-flexy #secondary-inner ytd-playlist-panel-renderer > .container,
+html[data-yt-classic-fix="on"] ytd-watch-grid #secondary-inner ytd-playlist-panel-renderer > #container {
+  display: flex !important;
+  flex-direction: column !important;
+  height: 100% !important;
+  max-height: 100% !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+
+html[data-yt-classic-fix="on"] ytd-watch-flexy #secondary-inner ytd-playlist-panel-renderer #items,
+html[data-yt-classic-fix="on"] ytd-watch-grid #secondary-inner ytd-playlist-panel-renderer #items {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  scrollbar-width: thin;
+}
+
+html[data-yt-classic-fix="on"] ytd-watch-flexy #secondary-inner > #chat-container {
+  order: 2 !important;
+}
+
+html[data-yt-classic-fix="on"] ytd-watch-flexy #secondary-inner > #panels {
+  order: 3 !important;
+}
+
+/* Related videos below playlist */
+html[data-yt-classic-fix="on"] ytd-watch-flexy #secondary-inner > #related,
+html[data-yt-classic-fix="on"] ytd-watch-flexy #secondary-inner > ytd-watch-next-secondary-results-renderer,
+html[data-yt-classic-fix="on"] ytd-watch-grid #secondary-inner > #related {
+  order: 4 !important;
+  display: block !important;
+  visibility: visible !important;
+  width: 100% !important;
+  height: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
+  margin-top: 8px !important;
+}
+
+/* Turn YouTube's 3-column related grid into a classic 1-column sidebar list */
+html[data-yt-classic-fix="on"] #secondary #related ytd-rich-grid-renderer {
+  --ytd-rich-grid-items-per-row: 1 !important;
+  --ytd-rich-grid-gutter-margin: 0px !important;
+}
+
+html[data-yt-classic-fix="on"] #secondary #related ytd-rich-grid-renderer #contents,
+html[data-yt-classic-fix="on"] #secondary #related ytd-item-section-renderer #contents {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+  width: 100% !important;
+}
+
+html[data-yt-classic-fix="on"] #secondary #related ytd-rich-item-renderer,
+html[data-yt-classic-fix="on"] #secondary #related ytd-rich-grid-row,
+html[data-yt-classic-fix="on"] #secondary #related ytd-rich-grid-row #contents {
+  display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+}
+
+/* Make modern vertical lockup cards render side-by-side (thumbnail left, title right) in #secondary */
+html[data-yt-classic-fix="on"] #secondary #related .yt-lockup-view-model-wiz--vertical {
+  display: flex !important;
+  flex-direction: row !important;
+  gap: 8px !important;
+  align-items: flex-start !important;
+}
+
+html[data-yt-classic-fix="on"] #secondary #related .yt-lockup-view-model-wiz--vertical .yt-lockup-view-model-wiz__content-image {
+  width: 168px !important;
+  min-width: 168px !important;
+  max-width: 168px !important;
+  flex: 0 0 168px !important;
+}
+
+html[data-yt-classic-fix="on"] #secondary #related .yt-lockup-view-model-wiz--vertical .yt-lockup-view-model-wiz__metadata {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  padding-top: 0 !important;
+}
+
+/* =========================================================
+ * 5. Hide "Comments are now in a panel" banner & "Show more" pill in related videos
+ * ========================================================= */
+html[data-yt-classic-fix="on"] .ytcf-hidden-banner,
+html[data-yt-classic-fix="on"] ytd-watch-flexy #comments ytd-comments-panel-placeholder-renderer,
+html[data-yt-classic-fix="on"] ytd-watch-flexy #comments ytd-comment-panel-placeholder-renderer,
+html[data-yt-classic-fix="on"] ytd-watch-flexy #comments ytd-engagement-panel-title-header-renderer {
+  display: none !important;
+}
+
+/* Keep the "Show more" / "Mostra altro" continuation item visually hidden
+ * while preserving layout intersection so content.js can auto-click it for infinite scroll. */
+html[data-yt-classic-fix="on"] .ytcf-auto-load-btn {
+  opacity: 0 !important;
+  height: 1px !important;
+  min-height: 1px !important;
+  max-height: 1px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  pointer-events: none !important;
+  border: 0 !important;
+}
+
+/* =========================================================
+ * 6. Hide Gemini "Ask" / "Chiedi" button & Ask AI sections
+ * ========================================================= */
+html[data-yt-classic-fix="on"] button[aria-label*="Ask" i]:not([aria-label*="task" i]):not([aria-label*="mask" i]),
+html[data-yt-classic-fix="on"] button[aria-label*="Chiedi" i],
+html[data-yt-classic-fix="on"] button[aria-label*="Gemini" i],
+html[data-yt-classic-fix="on"] ytd-engagement-panel-section-list-renderer[target-id*="youchat"],
+html[data-yt-classic-fix="on"] ytd-engagement-panel-section-list-renderer[target-id*="ask"],
+html[data-yt-classic-fix="on"] ytd-video-description-youchat-section-renderer,
+html[data-yt-classic-fix="on"] .ytcf-desc-rich ytd-video-description-youchat-section-renderer {
+  display: none !important;
+}
+
+/* Keep theater mode clean */
+html[data-yt-classic-fix="on"] ytd-watch-flexy[theater]:not([fullscreen]) #full-bleed-container {
+  width: 100% !important;
+  max-width: 100% !important;
+}
+
+/* Responsive fallback for narrow windows */
+@media (max-width: 999px) {
+  html[data-yt-classic-fix="on"] ytd-watch-flexy:not([fullscreen]) #columns,
+  html[data-yt-classic-fix="on"] ytd-watch-grid:not([fullscreen]) #columns {
+    flex-direction: column !important;
+    align-items: stretch !important;
+  }
+
+  html[data-yt-classic-fix="on"] ytd-watch-flexy:not([fullscreen]) #primary,
+  html[data-yt-classic-fix="on"] ytd-watch-grid:not([fullscreen]) #primary {
+    padding-right: 0 !important;
+    max-width: 100% !important;
+  }
+
+  html[data-yt-classic-fix="on"] ytd-watch-flexy:not([fullscreen]) #secondary,
+  html[data-yt-classic-fix="on"] ytd-watch-grid:not([fullscreen]) #secondary {
+    width: 100% !important;
+    max-width: 100% !important;
+    flex: 1 1 auto !important;
+  }
+}
