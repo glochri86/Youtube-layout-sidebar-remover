@@ -54,11 +54,29 @@ html[data-yt-classic-fix="on"] ytd-watch-grid:not([fullscreen]):not([hidden]) #c
   margin: 0 auto !important;
   padding-right: var(--ytd-watch-flexy-page-horizontal-margin, 24px) !important;
   box-sizing: border-box !important;
+  overflow: visible !important;
   max-width: calc(
     var(--ytd-watch-flexy-max-player-width, 1280px) +
     var(--ytd-watch-flexy-sidebar-width, 402px) +
     72px
   ) !important;
+}
+
+html[data-yt-classic-fix="on"] ytd-watch-flexy:not([fullscreen]),
+html[data-yt-classic-fix="on"] ytd-watch-grid:not([fullscreen]) {
+  isolation: isolate !important;
+}
+
+/* Keep YouTube's cinematic lighting (Ambient mode) strictly below everything else */
+html[data-yt-classic-fix="on"] ytd-watch-flexy:not([fullscreen]) #cinematics,
+html[data-yt-classic-fix="on"] ytd-watch-flexy:not([fullscreen]) #cinematics-container,
+html[data-yt-classic-fix="on"] ytd-watch-flexy:not([fullscreen]) #cinematics-full-bleed-container,
+html[data-yt-classic-fix="on"] ytd-watch-flexy:not([fullscreen]) ytd-cinematic-container-renderer,
+html[data-yt-classic-fix="on"] ytd-watch-grid:not([fullscreen]) #cinematics,
+html[data-yt-classic-fix="on"] ytd-watch-grid:not([fullscreen]) #cinematics-container,
+html[data-yt-classic-fix="on"] ytd-watch-grid:not([fullscreen]) ytd-cinematic-container-renderer {
+  z-index: -1 !important;
+  pointer-events: none !important;
 }
 
 /* =========================================================
@@ -71,7 +89,7 @@ html[data-yt-classic-fix="on"] ytd-watch-grid:not([fullscreen]) #primary {
   max-width: var(--ytd-watch-flexy-max-player-width, 1280px) !important;
   padding-right: 24px !important;
   box-sizing: border-box !important;
-  overflow-y: visible !important;
+  overflow: visible !important;
   height: auto !important;
   max-height: none !important;
 }
@@ -80,13 +98,14 @@ html[data-yt-classic-fix="on"] ytd-watch-flexy:not([fullscreen]) #primary-inner,
 html[data-yt-classic-fix="on"] ytd-watch-grid:not([fullscreen]) #primary-inner {
   display: flex !important;
   flex-direction: column !important;
-  overflow-y: visible !important;
+  overflow: visible !important;
   height: auto !important;
   max-height: none !important;
 }
 
 html[data-yt-classic-fix="on"] ytd-watch-flexy:not([fullscreen]) #primary-inner > #player {
   order: 1 !important;
+  z-index: auto !important;
 }
 
 html[data-yt-classic-fix="on"] ytd-watch-flexy:not([fullscreen]) #primary-inner > #below,
@@ -94,54 +113,176 @@ html[data-yt-classic-fix="on"] ytd-watch-grid:not([fullscreen]) #primary-inner >
   order: 2 !important;
   display: block !important;
   visibility: visible !important;
-  position: static !important;
+  position: relative !important;
   width: 100% !important;
-  overflow-y: visible !important;
+  overflow: visible !important;
   height: auto !important;
   max-height: none !important;
 }
 
-/* Always show the inline expandable description box below the video title/channel */
-html[data-yt-classic-fix="on"] ytd-watch-metadata #bottom-row,
+/* Always show the classic rounded description box below the video title/channel
+ * (works identically with or without a playlist, in both dark & light themes) */
+html[data-yt-classic-fix="on"] ytd-watch-metadata #bottom-row {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  margin-top: 12px !important;
+  margin-bottom: 16px !important;
+}
+
 html[data-yt-classic-fix="on"] ytd-watch-metadata #description,
+html[data-yt-classic-fix="on"] ytd-watch-metadata #description.ytd-watch-metadata {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  margin: 0 !important;
+  padding: 12px !important;
+  border-radius: 12px !important;
+  background-color: var(--yt-spec-badge-chip-background, rgba(255, 255, 255, 0.1)) !important;
+  color: var(--yt-spec-text-primary, #f1f1f1) !important;
+  font-size: 14px !important;
+  line-height: 20px !important;
+  transition: background-color 0.15s ease !important;
+}
+
+html[data-yt-classic-fix="on"] ytd-watch-metadata #description:hover:not([expanded]) {
+  background-color: var(--yt-spec-button-chip-background-hover, rgba(255, 255, 255, 0.18)) !important;
+}
+
+html[data-yt-classic-fix="on"] ytd-watch-metadata #description-inner {
+  display: block !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+}
+
+/* Bold views + date header inside the description card */
+html[data-yt-classic-fix="on"] ytd-watch-metadata #info-container,
+html[data-yt-classic-fix="on"] ytd-watch-metadata #description #info,
+html[data-yt-classic-fix="on"] ytd-watch-metadata #description ytd-watch-info-text {
+  display: block !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  line-height: 20px !important;
+  color: var(--yt-spec-text-primary, #f1f1f1) !important;
+  margin: 0 0 4px 0 !important;
+}
+
 html[data-yt-classic-fix="on"] ytd-watch-metadata #description-inline-expander {
   display: block !important;
   visibility: visible !important;
   opacity: 1 !important;
+  font-size: 14px !important;
+  line-height: 20px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  color: var(--yt-spec-text-primary, #f1f1f1) !important;
 }
 
-/* Fallback clickable rich description box (when native #description is empty/removed) */
+html[data-yt-classic-fix="on"] ytd-watch-metadata #description-inline-expander #expand,
+html[data-yt-classic-fix="on"] ytd-watch-metadata #description-inline-expander #collapse {
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  line-height: 20px !important;
+  color: var(--yt-spec-text-primary, #f1f1f1) !important;
+  margin-left: 6px !important;
+  padding: 0 !important;
+  cursor: pointer !important;
+}
+
+html[data-yt-classic-fix="on"] ytd-watch-metadata #description-inline-expander #collapse {
+  display: inline-block !important;
+  margin-left: 0 !important;
+  margin-top: 12px !important;
+}
+
+html[data-yt-classic-fix="on"] ytd-watch-metadata #description a {
+  color: var(--yt-spec-call-to-action, #3ea6ff) !important;
+}
+
+/* Fallback / injected classic description box (matches native card pixel-for-pixel) */
 .ytcf-desc-box {
+  width: 100%;
+  box-sizing: border-box;
   margin-top: 12px;
-  margin-bottom: 16px;
-  padding: 12px 14px;
+  margin-bottom: 20px;
+  padding: 12px 16px;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.08);
-  color: #f1f1f1;
+  background-color: var(--yt-spec-badge-chip-background, rgba(255, 255, 255, 0.1));
+  color: var(--yt-spec-text-primary, #f1f1f1);
   font-size: 14px;
   line-height: 20px;
+  overflow: visible;
   cursor: pointer;
-  transition: background 0.15s ease;
+  transition: background-color 0.15s ease;
 }
 
-.ytcf-desc-box:hover {
-  background: rgba(255, 255, 255, 0.13);
+.ytcf-desc-box:hover:not(.is-expanded) {
+  background-color: var(--yt-spec-button-chip-background-hover, rgba(255, 255, 255, 0.18));
+}
+
+.ytcf-desc-box.is-expanded {
+  cursor: default;
+}
+
+.ytcf-desc-info {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--yt-spec-text-primary, #f1f1f1);
+  margin: 0 0 6px 0;
+}
+
+.ytcf-desc-preview {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: pre-line;
+  word-break: break-word;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--yt-spec-text-primary, #f1f1f1);
+  margin: 0;
+  padding: 0;
+}
+
+.ytcf-desc-box.is-expanded .ytcf-desc-preview {
+  display: none !important;
+}
+
+.ytcf-desc-box:not(.is-expanded) .ytcf-desc-rich {
+  display: none !important;
 }
 
 .ytcf-desc-rich {
-  white-space: pre-line;
+  display: block;
+  white-space: normal;
   word-break: break-word;
-  overflow: hidden;
-  max-height: 76px;
+  margin: 0;
+  padding: 0;
 }
 
-.ytcf-desc-box.is-expanded .ytcf-desc-rich {
-  max-height: none;
-  overflow: visible;
+/* When expanded, completely disable any nested scroll containers from the side panel
+ * so the page scrolls smoothly with zero double-scrollbars */
+.ytcf-desc-box.is-expanded .ytcf-desc-rich,
+.ytcf-desc-box.is-expanded .ytcf-desc-rich ytd-structured-description-content-renderer,
+.ytcf-desc-box.is-expanded .ytcf-desc-rich ytd-structured-description-content-renderer > #items,
+.ytcf-desc-box.is-expanded .ytcf-desc-rich ytd-expandable-video-description-body-renderer,
+.ytcf-desc-box.is-expanded .ytcf-desc-rich ytd-expandable-video-description-body-renderer #description-inline-expander {
+  height: auto !important;
+  max-height: none !important;
+  min-height: 0 !important;
+  overflow: visible !important;
 }
 
 .ytcf-desc-rich a {
-  color: #3ea6ff;
+  color: var(--yt-spec-call-to-action, #3ea6ff);
   text-decoration: none;
 }
 
@@ -149,25 +290,252 @@ html[data-yt-classic-fix="on"] ytd-watch-metadata #description-inline-expander {
   text-decoration: underline;
 }
 
+/* Clean horizontal layout for YouTube's yt-card-view-model album cards inside description */
+.ytcf-desc-rich yt-card-view-model,
+.ytcf-desc-rich .ytCardViewModelHost {
+  display: inline-block !important;
+  width: fit-content !important;
+  max-width: 100% !important;
+  min-width: 340px !important;
+  height: auto !important;
+  max-height: none !important;
+  aspect-ratio: auto !important;
+  margin: 10px 0 !important;
+  border-radius: 14px !important;
+  overflow: hidden !important;
+  background-color: var(--yt-spec-10-percent-layer, rgba(255, 255, 255, 0.08)) !important;
+}
+
+.ytcf-desc-rich .ytCardViewModelCardViewModelInner {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 18px !important;
+  padding: 12px 24px 12px 12px !important;
+  width: auto !important;
+  max-width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  aspect-ratio: auto !important;
+  box-sizing: border-box !important;
+  position: relative !important;
+  background: transparent !important;
+}
+
+.ytcf-desc-rich .ytCardViewModelBackgroundWrapper {
+  position: relative !important;
+  inset: auto !important;
+  top: auto !important;
+  left: auto !important;
+  right: auto !important;
+  bottom: auto !important;
+  width: 128px !important;
+  height: 128px !important;
+  min-width: 128px !important;
+  min-height: 128px !important;
+  max-width: 128px !important;
+  max-height: 128px !important;
+  flex: 0 0 128px !important;
+  border-radius: 10px !important;
+  overflow: hidden !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+.ytcf-desc-rich .ytCardViewModelBackgroundWrapper::before,
+.ytcf-desc-rich .ytCardViewModelBackgroundWrapper::after,
+.ytcf-desc-rich .ytCardViewModelBackgroundWrapper *::before,
+.ytcf-desc-rich .ytCardViewModelBackgroundWrapper *::after,
+.ytcf-desc-rich yt-hero-card-body-view-model::before,
+.ytcf-desc-rich .ytCardViewModelBackgroundWrapper > *:not(:has(img)):not(img) {
+  display: none !important;
+  content: none !important;
+  background: none !important;
+  backdrop-filter: none !important;
+}
+
+.ytcf-desc-rich .ytCardViewModelBackgroundWrapper > *:has(img) {
+  position: relative !important;
+  inset: auto !important;
+  width: 128px !important;
+  height: 128px !important;
+  z-index: 2 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  filter: none !important;
+  backdrop-filter: none !important;
+  background: transparent !important;
+  opacity: 1 !important;
+}
+
+.ytcf-desc-rich .ytCardViewModelBackgroundWrapper img {
+  position: relative !important;
+  z-index: 3 !important;
+  inset: auto !important;
+  width: 128px !important;
+  height: 128px !important;
+  min-width: 128px !important;
+  min-height: 128px !important;
+  max-width: 128px !important;
+  max-height: 128px !important;
+  object-fit: cover !important;
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  filter: none !important;
+  -webkit-filter: none !important;
+  backdrop-filter: none !important;
+  mask: none !important;
+  -webkit-mask: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+/* Remove any dark scrim / blur overlay sibling inside the card wrapper */
+.ytcf-desc-rich .ytCardViewModelBackgroundWrapper,
+.ytcf-desc-rich .ytCardViewModelBackgroundWrapper * {
+  filter: none !important;
+  -webkit-filter: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  mix-blend-mode: normal !important;
+}
+
+.ytcf-desc-rich .ytCardViewModelContentWrapper {
+  position: relative !important;
+  inset: auto !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  width: auto !important;
+  height: auto !important;
+  max-height: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  background: transparent !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+  align-items: flex-start !important;
+  gap: 6px !important;
+}
+
+.ytcf-desc-rich .ytCardViewModelTopContentContainer {
+  position: static !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  width: auto !important;
+  height: auto !important;
+}
+
+.ytcf-desc-rich yt-hero-card-body-view-model,
+.ytcf-desc-rich .ytHeroCardBodyViewModelHost,
+.ytcf-desc-rich .ytHeroCardBodyViewModelTopContent,
+.ytcf-desc-rich .ytHeroCardBodyViewModelBodyContent {
+  position: static !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  width: auto !important;
+  height: auto !important;
+  min-height: 0 !important;
+  background: transparent !important;
+}
+
+.ytcf-desc-rich .ytCardViewModelHost yt-linear-layout-view-model {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  gap: 2px !important;
+}
+
 .ytcf-desc-rich img {
-  max-width: 100%;
+  max-width: 160px !important;
+  max-height: 160px !important;
   height: auto;
+  object-fit: cover;
   vertical-align: middle;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+
+/* Keep Music / Album / Card containers compact so 1:1 aspect-ratio wrappers never blow up full width */
+.ytcf-desc-rich ytd-video-description-music-section-renderer img,
+.ytcf-desc-rich ytd-video-description-music-section-renderer yt-img-shadow,
+.ytcf-desc-rich ytd-video-description-music-section-renderer #thumbnail,
+.ytcf-desc-rich ytd-video-description-music-section-renderer .ytVideoAttributeViewModelHeroImage,
+.ytcf-desc-rich ytd-video-description-music-section-renderer .ytVideoAttributeViewModelHeroImageContainer {
+  width: 96px !important;
+  height: 96px !important;
+  min-width: 96px !important;
+  min-height: 96px !important;
+  max-width: 96px !important;
+  max-height: 96px !important;
+  flex: 0 0 96px !important;
+  border-radius: 8px !important;
+  overflow: hidden !important;
+  object-fit: cover !important;
+}
+
+.ytcf-desc-rich ytd-video-description-music-section-renderer ytd-video-attribute-view-model,
+.ytcf-desc-rich ytd-video-description-music-section-renderer .ytVideoAttributeViewModelHost {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 12px !important;
+  max-width: 100% !important;
+}
+
+.ytcf-desc-rich ytd-horizontal-card-list-renderer #items,
+.ytcf-desc-rich ytd-video-description-music-section-renderer #items {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: wrap !important;
+  gap: 12px !important;
+  align-items: flex-start !important;
+}
+
+.ytcf-desc-rich ytd-horizontal-card-list-renderer #items > *,
+.ytcf-desc-rich ytd-playlist-card-renderer,
+.ytcf-desc-rich ytd-grid-playlist-renderer,
+.ytcf-desc-rich ytd-compact-station-renderer,
+.ytcf-desc-rich yt-thumbnail-view-model,
+.ytcf-desc-rich ytd-thumbnail {
+  max-width: 180px !important;
+  height: auto !important;
+  overflow: hidden !important;
+}
+
+/* Keep Infocards channel avatar compact */
+.ytcf-desc-rich ytd-video-description-infocards-section-renderer #avatar,
+.ytcf-desc-rich ytd-video-description-infocards-section-renderer #avatar img {
+  width: 40px !important;
+  height: 40px !important;
+  max-width: 40px !important;
+  max-height: 40px !important;
+  flex: 0 0 40px !important;
+  border-radius: 50% !important;
+  object-fit: cover !important;
 }
 
 .ytcf-desc-rich yt-formatted-string,
 .ytcf-desc-rich yt-attributed-string {
-  white-space: pre-line;
-  display: inline;
+  white-space: pre-wrap;
+  display: block;
 }
 
-/* Strip duplicate inner card background/padding from YouTube's cloned description body */
-.ytcf-desc-rich > *,
+/* Strip any duplicate inner card background, border, or padding ONLY from the text description body
+ * so Music, Infocards (Video / Informazioni / Twitter), and Video Details keep their native styling */
 .ytcf-desc-rich ytd-expandable-video-description-body-renderer,
+.ytcf-desc-rich ytd-expandable-video-description-body-renderer div,
 .ytcf-desc-rich ytd-expandable-video-description-body-renderer #description-inline-expander,
-.ytcf-desc-rich #description-container,
-.ytcf-desc-rich #expanded,
-.ytcf-desc-rich #snippet {
+.ytcf-desc-rich ytd-expandable-video-description-body-renderer ytd-text-inline-expander,
+.ytcf-desc-rich ytd-expandable-video-description-body-renderer #description,
+.ytcf-desc-rich ytd-expandable-video-description-body-renderer #description-inner,
+.ytcf-desc-rich ytd-expandable-video-description-body-renderer #description-container,
+.ytcf-desc-rich ytd-expandable-video-description-body-renderer #description-text-container,
+.ytcf-desc-rich ytd-expandable-video-description-body-renderer #content,
+.ytcf-desc-rich ytd-expandable-video-description-body-renderer #expanded,
+.ytcf-desc-rich ytd-expandable-video-description-body-renderer #snippet {
   background: transparent !important;
   background-color: transparent !important;
   border-radius: 0 !important;
@@ -175,30 +543,119 @@ html[data-yt-classic-fix="on"] ytd-watch-metadata #description-inline-expander {
   margin: 0 !important;
   box-shadow: none !important;
   border: 0 !important;
+  outline: 0 !important;
 }
 
+/* Make sure nested native #description inside #description-inner never double-pads or double-boxes */
+html[data-yt-classic-fix="on"] ytd-watch-metadata #description #description,
+html[data-yt-classic-fix="on"] ytd-watch-metadata #description-inner #description,
+html[data-yt-classic-fix="on"] ytd-watch-metadata #description ytd-expandable-video-description-body-renderer,
+html[data-yt-classic-fix="on"] ytd-watch-metadata #description #description-inline-expander {
+  background: transparent !important;
+  background-color: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+/* Keep native description card spacing tight when expanded */
+html[data-yt-classic-fix="on"] ytd-watch-metadata #description[expanded] {
+  cursor: default !important;
+}
+
+/* Keep structured sections (music, infocards, details, chapters) visible when expanded,
+ * hidden cleanly when collapsed so the closed card shows only views/date + 3 lines */
+.ytcf-desc-rich ytd-structured-description-content-renderer {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 0 !important;
+  width: 100% !important;
+  background: transparent !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+.ytcf-desc-rich ytd-structured-description-content-renderer > #items {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+/* Remove any top offset/margin from the first text body inside the card */
+.ytcf-desc-rich ytd-expandable-video-description-body-renderer,
+.ytcf-desc-rich ytd-expandable-video-description-body-renderer > *,
+.ytcf-desc-rich ytd-expandable-video-description-body-renderer #description-inline-expander {
+  margin-top: 0 !important;
+  padding-top: 0 !important;
+}
+
+html[data-yt-classic-fix="on"] .ytcf-desc-box .ytcf-desc-rich .ytcf-desc-hidden,
+.ytcf-desc-hidden,
 .ytcf-desc-rich ytd-video-description-header-renderer,
+.ytcf-desc-rich ytd-engagement-panel-title-header-renderer,
+.ytcf-desc-rich ytd-video-description-youchat-section-renderer,
+.ytcf-desc-rich ytd-video-description-transcript-section-renderer,
+.ytcf-desc-rich yt-panel-header-view-model,
+.ytcf-desc-rich .ytPanelHeaderViewModelHost,
+.ytcf-desc-rich .ytVideoDescriptionHeaderViewModelHost,
 .ytcf-desc-rich #factoids,
-.ytcf-desc-rich ytd-video-description-music-section-renderer,
-.ytcf-desc-rich ytd-video-description-infocards-section-renderer {
+.ytcf-desc-rich #expand,
+.ytcf-desc-rich #collapse {
+  display: none !important;
+  height: 0 !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  overflow: hidden !important;
+}
+
+/* Also prevent any duplicate video title heading inside the moved panel */
+.ytcf-desc-rich #title.ytd-video-description-header-renderer,
+.ytcf-desc-rich yt-formatted-string.ytd-video-description-header-renderer {
   display: none !important;
 }
 
-.ytcf-desc-rich p,
-.ytcf-desc-rich div {
+.ytcf-desc-rich ytd-video-description-music-section-renderer,
+.ytcf-desc-rich ytd-video-description-infocards-section-renderer,
+.ytcf-desc-rich ytd-video-description-course-section-renderer,
+.ytcf-desc-rich ytd-horizontal-card-list-renderer {
+  display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  margin: 12px 0 0 0 !important;
+  padding: 12px 0 0 0 !important;
+  border-top: 1px solid var(--yt-spec-10-percent-layer, rgba(255, 255, 255, 0.1)) !important;
+}
+
+.ytcf-desc-rich p {
   margin-top: 0;
   margin-bottom: 0;
 }
 
 .ytcf-desc-toggle {
-  margin-top: 8px;
+  display: inline-block;
+  margin-top: 6px;
   padding: 0;
   border: 0;
   background: transparent;
-  color: #f1f1f1;
+  color: var(--yt-spec-text-primary, #f1f1f1);
   font-weight: 600;
   font-size: 14px;
+  line-height: 20px;
   cursor: pointer;
+}
+
+.ytcf-desc-toggle:hover {
+  text-decoration: underline;
+}
+
+.ytcf-desc-box.is-expanded .ytcf-desc-toggle {
+  margin-top: 12px;
 }
 
 html[data-yt-classic-fix="on"] ytd-watch-flexy:not([fullscreen]) #primary-inner > #comments,
@@ -207,7 +664,7 @@ html[data-yt-classic-fix="on"] ytd-watch-grid:not([fullscreen]) #comments {
   order: 3 !important;
   display: block !important;
   visibility: visible !important;
-  position: static !important;
+  position: relative !important;
   width: 100% !important;
   max-height: none !important;
   overflow: visible !important;
@@ -226,7 +683,7 @@ html[data-yt-classic-fix="on"] ytd-watch-grid:not([fullscreen]) #secondary {
   max-width: 426px !important;
   padding-right: 0 !important;
   margin-right: 0 !important;
-  position: static !important;
+  position: relative !important;
   height: auto !important;
   max-height: none !important;
   overflow: visible !important;
@@ -237,29 +694,29 @@ html[data-yt-classic-fix="on"] ytd-watch-flexy:not([fullscreen]) #secondary-inne
 html[data-yt-classic-fix="on"] ytd-watch-grid:not([fullscreen]) #secondary-inner {
   display: flex !important;
   flex-direction: column !important;
-  position: static !important;
+  position: relative !important;
   height: auto !important;
   max-height: none !important;
   overflow: visible !important;
 }
 
 /* Hide playlist container when there is no active playlist */
-html[data-yt-classic-fix="on"] ytd-watch-flexy #secondary-inner > ytd-playlist-panel-renderer.ytcf-no-playlist,
-html[data-yt-classic-fix="on"] ytd-watch-flexy #secondary-inner > #playlist.ytcf-no-playlist,
-html[data-yt-classic-fix="on"] ytd-watch-flexy #secondary-inner > ytd-playlist-panel-renderer[hidden],
-html[data-yt-classic-fix="on"] ytd-watch-flexy #secondary-inner > #playlist[hidden],
-html[data-yt-classic-fix="on"] ytd-watch-grid #secondary-inner > ytd-playlist-panel-renderer.ytcf-no-playlist,
-html[data-yt-classic-fix="on"] ytd-watch-grid #secondary-inner > ytd-playlist-panel-renderer[hidden] {
+html[data-yt-classic-fix="on"] ytd-watch-flexy:not([fullscreen]) #secondary-inner > ytd-playlist-panel-renderer.ytcf-no-playlist,
+html[data-yt-classic-fix="on"] ytd-watch-flexy:not([fullscreen]) #secondary-inner > #playlist.ytcf-no-playlist,
+html[data-yt-classic-fix="on"] ytd-watch-flexy:not([fullscreen]) #secondary-inner > ytd-playlist-panel-renderer[hidden],
+html[data-yt-classic-fix="on"] ytd-watch-flexy:not([fullscreen]) #secondary-inner > #playlist[hidden],
+html[data-yt-classic-fix="on"] ytd-watch-grid:not([fullscreen]) #secondary-inner > ytd-playlist-panel-renderer.ytcf-no-playlist,
+html[data-yt-classic-fix="on"] ytd-watch-grid:not([fullscreen]) #secondary-inner > ytd-playlist-panel-renderer[hidden] {
   display: none !important;
   height: 0 !important;
   min-height: 0 !important;
   margin: 0 !important;
 }
 
-/* Playlist always at the top of the right sidebar, matching video player height & scrollable */
-html[data-yt-classic-fix="on"] ytd-watch-flexy #secondary-inner > ytd-playlist-panel-renderer.ytcf-has-playlist,
-html[data-yt-classic-fix="on"] ytd-watch-flexy #secondary-inner > #playlist.ytcf-has-playlist,
-html[data-yt-classic-fix="on"] ytd-watch-grid #secondary-inner > ytd-playlist-panel-renderer.ytcf-has-playlist {
+/* Playlist always expanded at the top of the right sidebar, matching video player height & scrollable */
+html[data-yt-classic-fix="on"] ytd-watch-flexy:not([fullscreen]) #secondary-inner > ytd-playlist-panel-renderer.ytcf-has-playlist,
+html[data-yt-classic-fix="on"] ytd-watch-flexy:not([fullscreen]) #secondary-inner > #playlist.ytcf-has-playlist,
+html[data-yt-classic-fix="on"] ytd-watch-grid:not([fullscreen]) #secondary-inner > ytd-playlist-panel-renderer.ytcf-has-playlist {
   order: 1 !important;
   display: flex !important;
   flex-direction: column !important;
@@ -271,9 +728,24 @@ html[data-yt-classic-fix="on"] ytd-watch-grid #secondary-inner > ytd-playlist-pa
   margin-bottom: 16px !important;
 }
 
-html[data-yt-classic-fix="on"] ytd-watch-flexy #secondary-inner ytd-playlist-panel-renderer > #container,
-html[data-yt-classic-fix="on"] ytd-watch-flexy #secondary-inner ytd-playlist-panel-renderer > .container,
-html[data-yt-classic-fix="on"] ytd-watch-grid #secondary-inner ytd-playlist-panel-renderer > #container {
+/* Hide the X / chevron collapse-expand toggle button on the playlist header */
+html[data-yt-classic-fix="on"] ytd-watch-flexy:not([fullscreen]) #secondary-inner ytd-playlist-panel-renderer #expand-button,
+html[data-yt-classic-fix="on"] ytd-watch-flexy:not([fullscreen]) #secondary-inner ytd-playlist-panel-renderer #collapse-button,
+html[data-yt-classic-fix="on"] ytd-watch-flexy:not([fullscreen]) #secondary-inner ytd-playlist-panel-renderer #header-contents #expand-button,
+html[data-yt-classic-fix="on"] ytd-watch-flexy:not([fullscreen]) #secondary-inner ytd-playlist-panel-renderer .header #expand-button,
+html[data-yt-classic-fix="on"] ytd-watch-flexy:not([fullscreen]) #secondary-inner ytd-playlist-panel-renderer button[aria-label*="Collapse" i],
+html[data-yt-classic-fix="on"] ytd-watch-flexy:not([fullscreen]) #secondary-inner ytd-playlist-panel-renderer button[aria-label*="Expand" i],
+html[data-yt-classic-fix="on"] ytd-watch-flexy:not([fullscreen]) #secondary-inner ytd-playlist-panel-renderer button[aria-label*="Comprimi" i],
+html[data-yt-classic-fix="on"] ytd-watch-flexy:not([fullscreen]) #secondary-inner ytd-playlist-panel-renderer button[aria-label*="Espandi" i],
+html[data-yt-classic-fix="on"] ytd-watch-flexy:not([fullscreen]) #secondary-inner ytd-playlist-panel-renderer button[aria-label*="Riduci" i],
+html[data-yt-classic-fix="on"] ytd-watch-grid:not([fullscreen]) #secondary-inner ytd-playlist-panel-renderer #expand-button,
+html[data-yt-classic-fix="on"] ytd-watch-grid:not([fullscreen]) #secondary-inner ytd-playlist-panel-renderer #collapse-button {
+  display: none !important;
+}
+
+html[data-yt-classic-fix="on"] ytd-watch-flexy:not([fullscreen]) #secondary-inner ytd-playlist-panel-renderer > #container,
+html[data-yt-classic-fix="on"] ytd-watch-flexy:not([fullscreen]) #secondary-inner ytd-playlist-panel-renderer > .container,
+html[data-yt-classic-fix="on"] ytd-watch-grid:not([fullscreen]) #secondary-inner ytd-playlist-panel-renderer > #container {
   display: flex !important;
   flex-direction: column !important;
   height: 100% !important;
@@ -282,8 +754,11 @@ html[data-yt-classic-fix="on"] ytd-watch-grid #secondary-inner ytd-playlist-pane
   overflow: hidden !important;
 }
 
-html[data-yt-classic-fix="on"] ytd-watch-flexy #secondary-inner ytd-playlist-panel-renderer #items,
-html[data-yt-classic-fix="on"] ytd-watch-grid #secondary-inner ytd-playlist-panel-renderer #items {
+html[data-yt-classic-fix="on"] ytd-watch-flexy:not([fullscreen]) #secondary-inner ytd-playlist-panel-renderer #items,
+html[data-yt-classic-fix="on"] ytd-watch-grid:not([fullscreen]) #secondary-inner ytd-playlist-panel-renderer #items {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
   flex: 1 1 auto !important;
   min-height: 0 !important;
   max-height: none !important;
@@ -292,18 +767,18 @@ html[data-yt-classic-fix="on"] ytd-watch-grid #secondary-inner ytd-playlist-pane
   scrollbar-width: thin;
 }
 
-html[data-yt-classic-fix="on"] ytd-watch-flexy #secondary-inner > #chat-container {
+html[data-yt-classic-fix="on"] ytd-watch-flexy:not([fullscreen]) #secondary-inner > #chat-container {
   order: 2 !important;
 }
 
-html[data-yt-classic-fix="on"] ytd-watch-flexy #secondary-inner > #panels {
+html[data-yt-classic-fix="on"] ytd-watch-flexy:not([fullscreen]) #secondary-inner > #panels {
   order: 3 !important;
 }
 
 /* Related videos below playlist */
-html[data-yt-classic-fix="on"] ytd-watch-flexy #secondary-inner > #related,
-html[data-yt-classic-fix="on"] ytd-watch-flexy #secondary-inner > ytd-watch-next-secondary-results-renderer,
-html[data-yt-classic-fix="on"] ytd-watch-grid #secondary-inner > #related {
+html[data-yt-classic-fix="on"] ytd-watch-flexy:not([fullscreen]) #secondary-inner > #related,
+html[data-yt-classic-fix="on"] ytd-watch-flexy:not([fullscreen]) #secondary-inner > ytd-watch-next-secondary-results-renderer,
+html[data-yt-classic-fix="on"] ytd-watch-grid:not([fullscreen]) #secondary-inner > #related {
   order: 4 !important;
   display: block !important;
   visibility: visible !important;

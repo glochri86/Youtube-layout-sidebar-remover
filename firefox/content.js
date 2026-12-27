@@ -83,6 +83,56 @@
     });
   }
 
+  function isWatchFullscreen(watchRoot) {
+    if (document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement) {
+      return true;
+    }
+    return Boolean(watchRoot && watchRoot.hasAttribute("fullscreen"));
+  }
+
+  function extractWatchInfoText(metadata, panelRoot, expanded = false) {
+    // Prefer YouTube's native #info element inside ytd-watch-info-text, reading
+    // only the visible text (avoid concatenating hidden tooltip/full date strings).
+    const infoRoot = metadata
+      ? metadata.querySelector("ytd-watch-info-text")
+      : null;
+
+    const clean = (s) => (s || "").replace(/\s+/g, " ").trim();
+
+    if (infoRoot) {
+      if (expanded) {
+        const tooltip = infoRoot.querySelector("#tooltip, yt-formatted-string#tooltip");
+        const fullTxt = clean(tooltip ? tooltip.textContent : "");
+        if (fullTxt) return fullTxt;
+      }
+      const infoLine = infoRoot.querySelector("#info");
+      if (infoLine) {
+        // Read only non-hidden child spans/formatted-strings so short and full
+        // versions aren't concatenated together.
+        const parts = [];
+        for (const child of infoLine.children) {
+          if (child.hasAttribute("hidden")) continue;
+          const style = window.getComputedStyle(child);
+          if (style && (style.display === "none" || style.visibility === "hidden")) continue;
+          const t = clean(child.textContent);
+          if (t && !parts.includes(t)) parts.push(t);
+        }
+        if (parts.length > 0) return parts.join(" ");
+        const fallback = clean(infoLine.innerText || infoLine.textContent);
+        if (fallback) return fallback;
+      }
+    }
+
+    if (panelRoot) {
+      const headerInfo = panelRoot.querySelector("ytd-video-description-header-renderer #info");
+      if (headerInfo) {
+        const t = clean(headerInfo.innerText || headerInfo.textContent);
+        if (t) return t;
+      }
+    }
+    return "";
+  }
+
   // Safe, post-render relocation:
   // 1) Move #related (if YouTube placed it in #primary/#below) into #secondary-inner below the playlist.
   // 2) Unhide the inline expandable description box inside ytd-watch-metadata / #below.
@@ -92,6 +142,7 @@
 
     const watchRoot = document.querySelector("ytd-watch-flexy:not([hidden]), ytd-watch-grid:not([hidden])");
     if (!watchRoot) return;
+    if (isWatchFullscreen(watchRoot)) return;
 
     const primary = watchRoot.querySelector("#primary");
     const secondaryInner = watchRoot.querySelector("#secondary-inner");
@@ -124,9 +175,27 @@
     // 2. Make sure #playlist stays before #related inside #secondary-inner,
     //    and only show/size it when there is actually a playlist with videos.
     if (secondaryInner) {
-      const playlist = secondaryInner.querySelector("ytd-playlist-panel-renderer, #playlist");
       const related = secondaryInner.querySelector("#related, ytd-watch-next-secondary-results-renderer");
-      if (playlist && related && playlist.compareDocumentPosition(related) & Node.DOCUMENT_POSITION_PRECEDING) {
+      let playlist =
+        secondaryInner.querySelector(":scope > ytd-playlist-panel-renderer, :scope > #playlist") ||
+        secondaryInner.querySelector("ytd-playlist-panel-renderer, #playlist");
+
+      // Recover playlist if YouTube moved it elsewhere on the watch page (e.g. during fullscreen transitions)
+      if (!playlist) {
+        const candidates = watchRoot.querySelectorAll("ytd-playlist-panel-renderer, #playlist");
+        for (const cand of candidates) {
+          if (cand.closest("ytd-miniplayer, ytd-engagement-panel-section-list-renderer")) continue;
+          playlist = cand;
+          break;
+        }
+        if (playlist) {
+          if (related && secondaryInner.contains(related)) {
+            secondaryInner.insertBefore(playlist, related);
+          } else {
+            secondaryInner.prepend(playlist);
+          }
+        }
+      } else if (related && (playlist.compareDocumentPosition(related) & Node.DOCUMENT_POSITION_PRECEDING)) {
         secondaryInner.insertBefore(playlist, related);
       }
 
@@ -139,6 +208,13 @@
         playlist.classList.toggle("ytcf-has-playlist", showPlaylist);
         playlist.classList.toggle("ytcf-no-playlist", !showPlaylist);
         if (showPlaylist) {
+          if (playlist.hasAttribute("hidden")) {
+            playlist.removeAttribute("hidden");
+          }
+          if (playlist.style && playlist.style.display === "none") {
+            playlist.style.display = "";
+          }
+          ensurePlaylistExpanded(playlist);
           syncPlaylistHeight(watchRoot);
         }
       }
@@ -169,20 +245,37 @@
 
       if (nativeDescHasContent && existingCustom) {
         existingCustom.remove();
+      } else if (nativeDescHasContent) {
+        // Ensure the bold views + date info line exists at the top of the native description card
+        const descInner = nativeDesc.querySelector("#description-inner") || nativeDesc;
+        const hasInfo = Boolean(
+          descInner.querySelector("#info-container, #info, ytd-watch-info-text")
+        );
+        const existingInfo = descInner.querySelector(".ytcf-desc-info");
+        if (!hasInfo) {
+          const infoText = extractWatchInfoText(metadata, null, false);
+          if (infoText) {
+            const infoEl = existingInfo || document.createElement("div");
+            infoEl.className = "ytcf-desc-info";
+            if (infoEl.textContent !== infoText) {
+              infoEl.textContent = infoText;
+            }
+            if (!existingInfo) {
+              descInner.prepend(infoEl);
+            }
+          }
+        } else if (existingInfo) {
+          existingInfo.remove();
+        }
       } else if (!nativeDescHasContent && comments && comments.parentElement) {
         const panelRoot = document.querySelector(
           'ytd-engagement-panel-section-list-renderer[target-id="engagement-panel-structured-description"]'
         );
-        // ONLY target the description text body — never the whole #content panel
-        // (which includes duplicate title, broken lazy avatar, stretched stats, Ask AI, etc.).
+        // Grab the full structured description content (text, music, infocards, details, etc.)
+        // while skipping the duplicate panel title bar, header factoids, and Ask AI.
         const panelDesc = panelRoot
-          ? panelRoot.querySelector(
-              "ytd-expandable-video-description-body-renderer #attributed-snippet-text, " +
-              "ytd-expandable-video-description-body-renderer #plain-snippet-text, " +
-              "ytd-expandable-video-description-body-renderer yt-attributed-string, " +
-              "ytd-expandable-video-description-body-renderer #description-inline-expander, " +
-              "ytd-expandable-video-description-body-renderer"
-            )
+          ? panelRoot.querySelector("ytd-structured-description-content-renderer") ||
+            panelRoot.querySelector("ytd-expandable-video-description-body-renderer")
           : null;
         const panelHasContent =
           panelDesc && (panelDesc.textContent || "").trim().length > 0;
@@ -194,49 +287,200 @@
             box.id = "yt-classic-fix-desc-box";
             box.className = "ytcf-desc-box";
             box.innerHTML =
+              '<div class="ytcf-desc-info"></div>' +
+              '<div class="ytcf-desc-preview"></div>' +
               '<div class="ytcf-desc-rich"></div>' +
-              '<button type="button" class="ytcf-desc-toggle">Show more</button>';
+              '<button type="button" class="ytcf-desc-toggle">...more</button>';
             const toggleBtn = box.querySelector(".ytcf-desc-toggle");
             const toggle = () => {
               const expanded = box.classList.toggle("is-expanded");
-              toggleBtn.textContent = expanded ? "Show less" : "Show more";
+              toggleBtn.textContent = expanded ? "Show less" : "...more";
+              const infoNode = box.querySelector(".ytcf-desc-info");
+              if (infoNode) {
+                const txt = extractWatchInfoText(metadata, panelRoot, expanded);
+                if (txt) infoNode.textContent = txt;
+              }
+              if (expanded) {
+                const rEl = box.querySelector(".ytcf-desc-rich");
+                if (rEl) {
+                  window.requestAnimationFrame(() => fixOversizedDescriptionMedia(rEl));
+                  window.setTimeout(() => fixOversizedDescriptionMedia(rEl), 120);
+                  window.setTimeout(() => fixOversizedDescriptionMedia(rEl), 450);
+                }
+              }
             };
             box.addEventListener("click", (e) => {
-              if (e.target.closest("a, ytd-button-renderer")) return;
+              if (e.target.closest("a, ytd-button-renderer, button")) return;
+              toggle();
+            });
+            toggleBtn.addEventListener("click", (e) => {
+              e.stopPropagation();
               toggle();
             });
             comments.parentElement.insertBefore(box, comments);
           }
 
+          const infoEl = box.querySelector(".ytcf-desc-info");
+          if (infoEl) {
+            const isExpanded = box.classList.contains("is-expanded");
+            const infoText = extractWatchInfoText(metadata, panelRoot, isExpanded);
+            infoEl.textContent = infoText;
+            infoEl.style.display = infoText ? "" : "none";
+          }
+
           const richEl = box.querySelector(".ytcf-desc-rich");
-          const sig = `${panelDesc.tagName}:${panelDesc.childElementCount}:${(panelDesc.textContent || "").length}`;
-          if (richEl && box.dataset.ytcfSig !== sig) {
-            box.dataset.ytcfSig = sig;
-            const clone = panelDesc.cloneNode(true);
-            // Strip any duplicate UI widgets or buttons inside the clone
-            for (const extra of clone.querySelectorAll(
-              "#expand, #collapse, tp-yt-paper-button, ytd-video-description-header-renderer, " +
-              "#factoids, ytd-factoid-renderer, ytd-video-description-music-section-renderer, " +
-              "ytd-video-description-infocards-section-renderer, ytd-reel-shelf-renderer"
-            )) {
-              extra.remove();
+          if (richEl && !richEl.contains(panelDesc)) {
+            // Move the LIVE YouTube structured description element into our collapsible card
+            // instead of cloning it, so all icons, album art, avatars, chips, and buttons work natively.
+            for (const body of panelDesc.querySelectorAll("ytd-expandable-video-description-body-renderer, #description-inline-expander")) {
+              body.removeAttribute("is-collapsed");
+              body.setAttribute("is-expanded", "");
             }
-            for (const img of clone.querySelectorAll("img")) {
-              const src = img.getAttribute("src") || img.getAttribute("data-src") || img.getAttribute("data-thumb");
-              if (src) {
-                img.setAttribute("src", src);
-                img.removeAttribute("loading");
-                img.style.visibility = "visible";
-              } else {
-                // Avoid broken image icon when no src exists
-                img.remove();
-              }
+            panelDesc.removeAttribute("hidden");
+            richEl.replaceChildren(panelDesc);
+          }
+
+          // Hide any duplicate video title heading, close (X), Ask/Chiedi, and transcript sections
+          if (richEl) {
+            hideDuplicateDescriptionHeader(watchRoot, richEl);
+            if (box.classList.contains("is-expanded")) {
+              fixOversizedDescriptionMedia(richEl);
             }
-            clone.removeAttribute("is-collapsed");
-            clone.setAttribute("is-expanded", "");
-            richEl.replaceChildren(clone);
+          }
+
+          // Populate reliable collapsed preview snippet so the closed card always shows text
+          const previewEl = box.querySelector(".ytcf-desc-preview");
+          if (previewEl && richEl) {
+            const bodyEl =
+              richEl.querySelector("ytd-expandable-video-description-body-renderer #attributed-snippet-text") ||
+              richEl.querySelector("ytd-expandable-video-description-body-renderer #plain-snippet-text") ||
+              richEl.querySelector("ytd-expandable-video-description-body-renderer yt-attributed-string") ||
+              richEl.querySelector("ytd-expandable-video-description-body-renderer");
+            const rawText = bodyEl ? (bodyEl.innerText || bodyEl.textContent || "") : "";
+            const previewText = rawText
+              .replace(/\r/g, "")
+              .split("\n")
+              .map((line) => line.trim())
+              .filter(Boolean)
+              .slice(0, 4)
+              .join("\n")
+              .slice(0, 320);
+            if (previewEl.textContent !== previewText) {
+              previewEl.textContent = previewText;
+            }
+            previewEl.style.display = previewText ? "" : "none";
           }
         }
+      }
+    }
+  }
+
+  function fixOversizedDescriptionMedia(richEl) {
+    if (!richEl) return;
+    // Ensure lazy-loaded artwork inside description cards (including yt-card-view-model)
+    // always has a valid src and is visible. Layout is handled natively by CSS on yt-card-view-model.
+    for (const img of richEl.querySelectorAll("img")) {
+      const src =
+        img.currentSrc ||
+        img.getAttribute("src") ||
+        img.getAttribute("data-src") ||
+        img.getAttribute("data-thumb") ||
+        "";
+      if (src && !img.getAttribute("src")) {
+        img.setAttribute("src", src);
+      }
+      img.removeAttribute("loading");
+      img.style.setProperty("visibility", "visible", "important");
+      img.style.setProperty("opacity", "1", "important");
+    }
+  }
+
+  function hideDuplicateDescriptionHeader(watchRoot, richEl) {
+    const titleEl = watchRoot.querySelector("ytd-watch-metadata h1, #title h1");
+    const pageTitle = titleEl ? (titleEl.textContent || "").replace(/\s+/g, " ").trim().toLowerCase() : "";
+
+    // 1. Hide any close/dismiss X button inside the description card
+    for (const btn of richEl.querySelectorAll(
+      "#close-button, #visibility-button, button[aria-label*='close' i], button[aria-label*='chiudi' i]"
+    )) {
+      if (btn.closest("ytd-video-description-music-section-renderer, ytd-video-description-infocards-section-renderer")) {
+        continue;
+      }
+      btn.classList.add("ytcf-desc-hidden");
+      const headerRow = btn.closest(
+        "ytd-engagement-panel-title-header-renderer, ytd-video-description-header-renderer, " +
+        "yt-panel-header-view-model, [class*='DescriptionHeader'], [class*='PanelHeader'], #header"
+      );
+      if (headerRow && richEl.contains(headerRow)) {
+        headerRow.classList.add("ytcf-desc-hidden");
+      }
+    }
+
+    // 2. Hide any heading/title element inside the description that duplicates the watch page title
+    if (pageTitle && pageTitle.length >= 4) {
+      for (const node of richEl.querySelectorAll("h1, h2, h3, #title, [id*='title'], yt-formatted-string")) {
+        if (node.classList.contains("ytcf-desc-hidden")) continue;
+        if (node.closest("ytd-video-description-music-section-renderer, ytd-video-description-infocards-section-renderer")) {
+          continue;
+        }
+        const txt = (node.textContent || "").replace(/\s+/g, " ").trim().toLowerCase();
+        if (txt === pageTitle) {
+          node.classList.add("ytcf-desc-hidden");
+          const parentHeader = node.closest(
+            "ytd-engagement-panel-title-header-renderer, ytd-video-description-header-renderer, " +
+            "yt-panel-header-view-model, [class*='DescriptionHeader'], [class*='PanelHeader'], #header, #title-container"
+          );
+          if (parentHeader && richEl.contains(parentHeader)) {
+            parentHeader.classList.add("ytcf-desc-hidden");
+          }
+        }
+      }
+    }
+
+    // 3. Hide Gemini "Chiedi" / "Ask" info section and "Mostra trascrizione" / "Show transcript" section
+    for (const sec of richEl.querySelectorAll(
+      "ytd-structured-description-content-renderer > *, ytd-structured-description-content-renderer > #items > *"
+    )) {
+      if (sec.matches("ytd-expandable-video-description-body-renderer")) continue;
+      if (sec.matches("ytd-video-description-music-section-renderer, ytd-video-description-infocards-section-renderer")) continue;
+      if (sec.classList.contains("ytcf-desc-hidden")) continue;
+
+      const tag = sec.tagName.toLowerCase();
+      const txt = (sec.textContent || "").replace(/\s+/g, " ").trim().toLowerCase();
+
+      const isAskSection =
+        tag.includes("youchat") ||
+        tag.includes("ask") ||
+        (txt.includes("chiedi") && (txt.includes("trova informazioni") || txt.includes("esplora argomenti"))) ||
+        (txt.includes("ask") && (txt.includes("explore topics") || txt.includes("ask about this video") || txt.includes("find information")));
+
+      const isTranscriptSection =
+        tag.includes("transcript") ||
+        txt.startsWith("mostra trascrizione") ||
+        txt.startsWith("show transcript") ||
+        (txt.length < 180 && (txt.includes("mostra trascrizione") || txt.includes("show transcript")));
+
+      const isEmptyHeader =
+        txt.length === 0 && !sec.querySelector("img, svg, a, button:not(.ytcf-desc-hidden)");
+
+      if (isAskSection || isTranscriptSection || isEmptyHeader) {
+        sec.classList.add("ytcf-desc-hidden");
+      }
+    }
+
+    // 4. Hide any standalone "Show transcript" / "Mostra trascrizione" button inside the description card
+    for (const btn of richEl.querySelectorAll("button, ytd-button-renderer, yt-button-view-model")) {
+      if (btn.classList.contains("ytcf-desc-hidden")) continue;
+      const txt = (btn.textContent || "").replace(/\s+/g, " ").trim().toLowerCase();
+      const label = (btn.getAttribute("aria-label") || "").replace(/\s+/g, " ").trim().toLowerCase();
+      if (
+        txt === "show transcript" ||
+        txt === "mostra trascrizione" ||
+        label.includes("show transcript") ||
+        label.includes("mostra trascrizione")
+      ) {
+        const wrapper = btn.closest("ytd-video-description-transcript-section-renderer, yt-button-view-model, ytd-button-renderer") || btn;
+        wrapper.classList.add("ytcf-desc-hidden");
       }
     }
   }
@@ -380,8 +624,8 @@
     autoLoadObserver.observe(wrapper);
   }
 
-  function syncPlaylistHeight(watchRoot) {
-    if (!watchRoot) return;
+  function syncPlaylistHeight(watchRoot, force = false) {
+    if (!watchRoot || isWatchFullscreen(watchRoot)) return;
     const playerEl =
       watchRoot.querySelector("#player-container-outer #player-container") ||
       watchRoot.querySelector("#movie_player") ||
@@ -389,7 +633,11 @@
     if (!playerEl) return;
 
     const updateVar = () => {
-      if (!currentEnabled) return;
+      if (!currentEnabled || isWatchFullscreen(watchRoot)) return;
+      if (!document.contains(playerEl)) {
+        syncPlaylistHeight(watchRoot, true);
+        return;
+      }
       const rect = playerEl.getBoundingClientRect();
       if (rect && rect.height >= 180) {
         watchRoot.style.setProperty("--ytcf-player-height", `${Math.round(rect.height)}px`);
@@ -398,7 +646,7 @@
 
     updateVar();
 
-    if (typeof ResizeObserver !== "undefined" && observedPlayer !== playerEl) {
+    if (typeof ResizeObserver !== "undefined" && (force || observedPlayer !== playerEl)) {
       if (playerResizeObserver) {
         playerResizeObserver.disconnect();
       }
@@ -434,6 +682,54 @@
   });
 
   window.addEventListener("yt-page-data-updated", scheduleFix);
+
+  // Keep active playlists always expanded (including after exiting fullscreen)
+  let lastAutoExpandAt = 0;
+
+  function ensurePlaylistExpanded(playlist) {
+    if (!playlist || !playlist.hasAttribute("collapsed")) return;
+    const now = Date.now();
+    if (now - lastAutoExpandAt < 600) return;
+
+    const expandBtn = playlist.querySelector(
+      "#expand-button button, #expand-button, button[aria-label*='Expand' i], button[aria-label*='Espandi' i]"
+    );
+    if (expandBtn) {
+      lastAutoExpandAt = now;
+      try {
+        expandBtn.click();
+      } catch {
+        // ignore
+      }
+    } else {
+      playlist.removeAttribute("collapsed");
+    }
+  }
+
+  function onFullscreenChange() {
+    if (!currentEnabled) return;
+    const resync = () => {
+      if (!currentEnabled) return;
+      const root = document.querySelector("ytd-watch-flexy:not([hidden]), ytd-watch-grid:not([hidden])");
+      if (!root || isWatchFullscreen(root)) return;
+      try {
+        fixWatchLayout();
+        syncPlaylistHeight(root, true);
+        const pl = root.querySelector("ytd-playlist-panel-renderer.ytcf-has-playlist, #playlist.ytcf-has-playlist");
+        ensurePlaylistExpanded(pl);
+      } catch {
+        // never break YouTube
+      }
+    };
+    resync();
+    window.setTimeout(resync, 150);
+    window.setTimeout(resync, 450);
+    window.setTimeout(resync, 1000);
+  }
+
+  document.addEventListener("fullscreenchange", onFullscreenChange);
+  document.addEventListener("webkitfullscreenchange", onFullscreenChange);
+  document.addEventListener("mozfullscreenchange", onFullscreenChange);
 
   // Light MutationObserver only after DOMContentLoaded to catch late-rendered #related
   window.addEventListener("DOMContentLoaded", () => {
